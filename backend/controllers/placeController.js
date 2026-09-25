@@ -6,6 +6,26 @@
 const Place = require('../models/Place');
 const Trip = require('../models/Trip');
 
+const validatePlannedDate = (value, trip) => {
+  if (value === null || value === '') return { date: null };
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return { error: 'Please provide the planned date as YYYY-MM-DD' };
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    return { error: 'Please provide a valid planned date' };
+  }
+
+  const start = new Date(trip.startDate).toISOString().slice(0, 10);
+  const end = new Date(trip.endDate).toISOString().slice(0, 10);
+  if (value < start || value > end) {
+    return { error: 'Planned date must fall within the trip dates' };
+  }
+
+  return { date };
+};
+
 /**
  * Reusable helper function to verify that:
  * 1. The requested place exists in MongoDB.
@@ -111,7 +131,7 @@ const getPlaces = async (req, res, next) => {
  */
 const createPlace = async (req, res, next) => {
   try {
-    const { trip: tripId, name, description, imageUrl } = req.body;
+    const { trip: tripId, name, description, imageUrl, plannedDate } = req.body;
 
     // Step 1: Validate required fields
     if (!tripId || !name) {
@@ -137,11 +157,21 @@ const createPlace = async (req, res, next) => {
       });
     }
 
+    let plannedDateValue;
+    if (plannedDate !== undefined) {
+      const validation = validatePlannedDate(plannedDate, trip);
+      if (validation.error) {
+        return res.status(400).json({ success: false, message: validation.error });
+      }
+      plannedDateValue = validation.date;
+    }
+
     // Step 3: Create the place document in MongoDB
     const place = await Place.create({
       trip: tripId,
       name: name.trim(),
       description: description ? description.trim() : undefined,
+      ...(plannedDate !== undefined ? { plannedDate: plannedDateValue } : {}),
       imageUrl: imageUrl || null
     });
 
@@ -176,7 +206,19 @@ const updatePlace = async (req, res, next) => {
     }
 
     // Step 2: Extract allowed update fields from the request body
-    const { name, description, imageUrl, visited, visitedAt } = req.body;
+    const { name, description, imageUrl, visited, visitedAt, plannedDate, rating } = req.body;
+
+    if (plannedDate !== undefined) {
+      const parentTrip = await Trip.findById(place.trip);
+      if (!parentTrip) {
+        return res.status(404).json({ success: false, message: 'Associated trip not found' });
+      }
+      const validation = validatePlannedDate(plannedDate, parentTrip);
+      if (validation.error) {
+        return res.status(400).json({ success: false, message: validation.error });
+      }
+      place.plannedDate = validation.date;
+    }
 
     if (name !== undefined) {
       place.name = name.trim();
@@ -192,6 +234,13 @@ const updatePlace = async (req, res, next) => {
     }
     if (visitedAt !== undefined) {
       place.visitedAt = visitedAt;
+    }
+    if (rating !== undefined) {
+      const numericRating = Number(rating);
+      if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+        return res.status(400).json({ success: false, message: 'Rating must be a whole number from 1 to 5' });
+      }
+      place.rating = numericRating;
     }
 
     // Step 3: Save updated place in MongoDB
@@ -262,6 +311,13 @@ const markPlaceVisited = async (req, res, next) => {
     // Step 2: Mark visited status and record current timestamp
     place.visited = true;
     place.visitedAt = new Date();
+    if (req.body && req.body.rating !== undefined && req.body.rating !== '') {
+      const rating = Number(req.body.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return res.status(400).json({ success: false, message: 'Rating must be a whole number from 1 to 5' });
+      }
+      place.rating = rating;
+    }
 
     // Step 3: Handle optional image
     // Option A: An actual image file was uploaded via Multer (stored in req.file)
