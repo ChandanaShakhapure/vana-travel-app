@@ -5,7 +5,9 @@ const fs = require('fs');
 
 const uploadsDir = path.join(__dirname, '../uploads');
 
-if (!fs.existsSync(uploadsDir)) {
+// Netlify stores uploaded files in memory and then in Blobs, so it must not
+// create a local uploads directory in the read-only function runtime.
+if (!process.env.NETLIFY && !fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
