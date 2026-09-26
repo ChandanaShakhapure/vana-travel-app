@@ -38,6 +38,12 @@ const placeSchema = new mongoose.Schema(
       default: false
     },
 
+    // The date the traveler plans to visit this place (independent of visitedAt).
+    plannedDate: {
+      type: Date,
+      default: null
+    },
+
     // Optional URL or file path for a photo taken at this place.
     // Can be a path to a file uploaded to /uploads or an external image link.
     imageUrl: {
@@ -48,6 +54,16 @@ const placeSchema = new mongoose.Schema(
     // The timestamp recording exactly when the user visited this place.
     visitedAt: {
       type: Date,
+      default: null
+    },
+
+    // Traveler's optional personal rating of the place, from 1 to 5 stars.
+    rating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      // Unrated places store null; only non-null values need to be whole numbers.
+      validate: { validator: value => value == null || Number.isInteger(value), message: 'Rating must be a whole number from 1 to 5' },
       default: null
     }
   },
