@@ -353,8 +353,8 @@ curl http://localhost:5000/api/health
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/places` | Private | Get all places for user (or filter by `?tripId=<id>`) |
-| `POST` | `/api/places` | Private | Add a new place stop to a trip (`trip`, `name`, optional `description`) |
-| `PUT` | `/api/places/:id` | Private | Update place details (verifies ownership via parent trip) |
+| `POST` | `/api/places` | Private | Add a place stop (`trip`, `name`, optional `description` and `plannedDate` as `YYYY-MM-DD`; the date must fall within the trip) |
+| `PUT` | `/api/places/:id` | Private | Update place details, including `plannedDate` (verifies ownership via parent trip and trip date range) |
 | `DELETE` | `/api/places/:id` | Private | Delete a place (verifies ownership via parent trip) |
 | `PATCH` | `/api/places/:id/visit` | Private | Mark place as visited; supports optional photo upload via form field `image` |
 
