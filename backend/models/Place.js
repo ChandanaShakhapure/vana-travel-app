@@ -62,7 +62,8 @@ const placeSchema = new mongoose.Schema(
       type: Number,
       min: 1,
       max: 5,
-      validate: { validator: Number.isInteger, message: 'Rating must be a whole number from 1 to 5' },
+      // Unrated places store null; only non-null values need to be whole numbers.
+      validate: { validator: value => value == null || Number.isInteger(value), message: 'Rating must be a whole number from 1 to 5' },
       default: null
     }
   },
