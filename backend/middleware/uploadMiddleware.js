@@ -2,16 +2,16 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-
+const { isNetlifyRuntime } = require('../config/runtime');
 const uploadsDir = path.join(__dirname, '../uploads');
 
 // Netlify stores uploaded files in memory and then in Blobs, so it must not
 // create a local uploads directory in the read-only function runtime.
-if (!process.env.NETLIFY && !fs.existsSync(uploadsDir)) {
+if (!isNetlifyRuntime && !fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const storage = process.env.NETLIFY
+const storage = isNetlifyRuntime
   ? multer.memoryStorage()
   : multer.diskStorage({
     destination: function (req, file, cb) {

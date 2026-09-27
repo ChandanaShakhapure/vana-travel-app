@@ -7,6 +7,7 @@ dotenv.config();
 
 const connectDB = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
+const { isNetlifyRuntime } = require('./config/runtime');
 const authRoutes = require('./routes/authRoutes');
 const tripRoutes = require('./routes/tripRoutes');
 const placeRoutes = require('./routes/placeRoutes');
@@ -19,7 +20,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.get('/uploads/:filename', async (req, res, next) => {
-  if (!process.env.NETLIFY) return next();
+  if (!isNetlifyRuntime) return next();
 
   try {
     const { getStore } = await import('@netlify/blobs');
