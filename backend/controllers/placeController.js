@@ -5,7 +5,7 @@
 
 const Place = require('../models/Place');
 const Trip = require('../models/Trip');
-
+const { isNetlifyRuntime } = require('../config/runtime');
 const validatePlannedDate = (value, trip) => {
   if (value === null || value === '') return { date: null };
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -303,7 +303,7 @@ const markPlaceVisited = async (req, res, next) => {
     }
 
     if (req.file) {
-      if (process.env.NETLIFY && req.file.buffer) {
+      if (isNetlifyRuntime && req.file.buffer) {
         const { randomUUID } = require('crypto');
         const path = require('path');
         const filename = `${randomUUID()}${path.extname(req.file.originalname).toLowerCase()}`;
