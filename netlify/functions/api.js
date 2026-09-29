@@ -6,6 +6,8 @@ const expressHandler = serverless(app);
 let databaseConnection;
 
 exports.handler = async (event, context) => {
+  const { connectLambda } = await import('@netlify/blobs');
+  connectLambda(event);
   if (!databaseConnection) databaseConnection = connectDB();
   const connected = await databaseConnection;
   if (!connected) {
