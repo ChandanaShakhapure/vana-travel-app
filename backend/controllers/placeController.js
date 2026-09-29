@@ -6,6 +6,7 @@
 const Place = require('../models/Place');
 const Trip = require('../models/Trip');
 const { isNetlifyRuntime } = require('../config/runtime');
+const getMemoryPhotoStore = require('../config/blobStore');
 const validatePlannedDate = (value, trip) => {
   if (value === null || value === '') return { date: null };
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -307,9 +308,9 @@ const markPlaceVisited = async (req, res, next) => {
         const { randomUUID } = require('crypto');
         const path = require('path');
         const filename = `${randomUUID()}${path.extname(req.file.originalname).toLowerCase()}`;
-        const { getStore } = await import('@netlify/blobs');
+        const store = await getMemoryPhotoStore();
+        await store.set(filename, req.file.buffer, {
 
-        await getStore('vana-memory-photos').set(filename, req.file.buffer, {
           metadata: { contentType: req.file.mimetype }
         });
 
