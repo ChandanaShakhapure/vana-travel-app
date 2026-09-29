@@ -8,6 +8,7 @@ dotenv.config();
 const connectDB = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
 const { isNetlifyRuntime } = require('./config/runtime');
+const getMemoryPhotoStore = require('./config/blobStore');
 const authRoutes = require('./routes/authRoutes');
 const tripRoutes = require('./routes/tripRoutes');
 const placeRoutes = require('./routes/placeRoutes');
@@ -23,8 +24,8 @@ app.get('/uploads/:filename', async (req, res, next) => {
   if (!isNetlifyRuntime) return next();
 
   try {
-    const { getStore } = await import('@netlify/blobs');
-    const entry = await getStore('vana-memory-photos').getWithMetadata(
+    const store = await getMemoryPhotoStore();
+    const entry = await store.getWithMetadata(
       req.params.filename,
       { type: 'arrayBuffer' }
     );
